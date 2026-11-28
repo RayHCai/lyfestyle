@@ -115,7 +115,9 @@ Verify UI changes with `typecheck`, `test`, `lint:rust`, `test:rust` and screens
   tab's view, what the router renders), sidebar, compact, console. `navigate(view)` focuses the
   view's tab if it has one, turns a fresh home tab into it, or opens a new tab beside the active one;
   `tabKey` gives every screen one tab and every conversation its own, so Documents calls
-  `rememberSelection` when the user picks inside it instead of navigating. `store/app.ts` also keeps
+  `rememberSelection` when the user picks inside it instead of navigating (it updates the active tab
+  if it shows the same screen). Ctrl- or middle-click on a document opens it in its own tab
+  (`openDocumentTab`, key `documents:<id>`). `store/app.ts` also keeps
   per-conversation `drafts`. `src/store/data.ts` builds the `useData` zustand store from one module
   per domain and owns `load`/`refresh`: `settings.ts`, `conversations.ts`, `docs.ts`,
   `automations.ts`, with their interfaces in `state.ts`. `backend.ts` holds the API client and

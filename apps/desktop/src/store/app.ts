@@ -8,7 +8,8 @@ export interface Tab {
     view: View;
 }
 
-/** One tab per screen, except conversations, which each get their own. Documents select inside
+/** One tab per screen, except conversations, which each get their own, and documents opened with
+ *  Ctrl-click (`openDocumentTab`, key `documents:<id>`). Documents otherwise select inside
  *  their single tab, so document ids are not part of the key. */
 export const tabKey = (view: View): string =>
     view.name === 'conversation' ? 'conversation:' + view.id : view.name;
@@ -32,6 +33,8 @@ interface AppState {
     drafts: Record<string, string>;
     /** Open a view: focus its tab if it has one, otherwise open one beside the active tab. */
     navigate: (view: View) => void;
+    /** Ctrl-click: open a document in its own tab beside the active one (focus it if open). */
+    openDocumentTab: (id: string) => void;
     activateTab: (key: string) => void;
     closeTab: (key: string) => void;
     /** Move to the next (+1) or previous (-1) tab, wrapping around. */
@@ -78,6 +81,16 @@ export const useApp = create<AppState>((set) => ({
                 sidebarOpen: s.compact ? false : s.sidebarOpen,
             };
         }),
+    openDocumentTab: (id) =>
+        set((s) => {
+            const key = 'documents:' + id;
+            const view: View = { name: 'documents', id };
+            const tabs = s.tabs.slice();
+            const at = tabs.findIndex((t) => t.key === key);
+            if (at >= 0) tabs[at] = { key, view };
+            else tabs.splice(tabs.findIndex((t) => t.key === s.active) + 1, 0, { key, view });
+            return { view, tabs, active: key, consoleOpen: false };
+        }),
     activateTab: (key) =>
         set((s) => {
             const tab = s.tabs.find((t) => t.key === key);
@@ -102,9 +115,10 @@ export const useApp = create<AppState>((set) => ({
         }),
     rememberSelection: (view) =>
         set((s) => {
-            const key = tabKey(view);
-            if (key !== s.active) return {};
-            return { tabs: s.tabs.map((t) => (t.key === key ? { key, view } : t)) };
+            // Matches by screen, not key, so a document's own tab (`documents:<id>`) remembers too.
+            const tab = s.tabs.find((t) => t.key === s.active);
+            if (!tab || tab.view.name !== view.name) return {};
+            return { tabs: s.tabs.map((t) => (t === tab ? { key: t.key, view } : t)) };
         }),
     setSidebar: (sidebarOpen) => set({ sidebarOpen }),
     // Crossing the breakpoint closes the sidebar, so a drawer never opens over the page by itself.

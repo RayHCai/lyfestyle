@@ -200,6 +200,7 @@ export default function Documents({ id }: { id?: string | undefined }) {
     const docsError = useData((s) => s.docsError);
     const docRevisions = useData((s) => s.docRevisions);
     const rememberSelection = useApp((s) => s.rememberSelection);
+    const openDocumentTab = useApp((s) => s.openDocumentTab);
     const [problem, attempt] = useAttempt();
     const [sel, setSel] = useState<string | undefined>(
         id && docs.some((d) => d.id === id) ? id : docs[0]?.id,
@@ -326,7 +327,15 @@ export default function Documents({ id }: { id?: string | undefined }) {
                             key={d.id}
                             className={'doc-row split' + (d.id === current ? ' active' : '')}
                         >
-                            <button className="open" onClick={() => pick(d.id)}>
+                            <button
+                                className="open"
+                                onClick={(e) =>
+                                    e.ctrlKey || e.metaKey ? openDocumentTab(d.id) : pick(d.id)
+                                }
+                                onAuxClick={(e) => {
+                                    if (e.button === 1) openDocumentTab(d.id);
+                                }}
+                            >
                                 <span className="t">{d.title || 'Untitled'}</span>
                                 <span className="m">{relativeTime(d.updatedAt)}</span>
                             </button>
