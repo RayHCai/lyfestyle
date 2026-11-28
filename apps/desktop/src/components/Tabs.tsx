@@ -21,7 +21,17 @@ function TabItem({
     );
     return (
         // The close button sits beside the tab, not in it: a tab holds no other control.
-        <div role="presentation" className={'tab' + (on ? ' on' : '') + (live ? ' live' : '')}>
+        <div
+            role="presentation"
+            className={'tab' + (on ? ' on' : '') + (live ? ' live' : '')}
+            // Middle-click closes. Its mousedown would start the webview's autoscroll and eat the click.
+            onMouseDown={(e) => {
+                if (e.button === 1) e.preventDefault();
+            }}
+            onAuxClick={(e) => {
+                if (e.button === 1) closeTab(tab.key);
+            }}
+        >
             <button
                 className="tab-open"
                 role="tab"
@@ -32,9 +42,6 @@ function TabItem({
                 title={text}
                 onClick={() => activateTab(tab.key)}
                 onKeyDown={onKeyDown}
-                onAuxClick={(e) => {
-                    if (e.button === 1) closeTab(tab.key);
-                }}
             >
                 <span className="mark" aria-hidden="true">
                     &gt;
