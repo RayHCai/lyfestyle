@@ -25,16 +25,22 @@ export async function windowAction(action: 'minimize' | 'maximize' | 'close') {
 
 /**
  * Takes `url` out of the app; the webview itself never navigates away. A browser opens it in a
- * new tab. The desktop app has no opener command yet, so it copies the URL for the user to paste
- * into a browser instead.
+ * new tab; the desktop app hands it to the system's default browser through
+ * `tauri-plugin-opener`, and copies it instead if that fails.
  */
 export async function openExternal(url: string): Promise<'opened' | 'copied'> {
     if (!isTauri) {
         window.open(url, '_blank', 'noopener,noreferrer');
         return 'opened';
     }
-    await navigator.clipboard.writeText(url);
-    return 'copied';
+    try {
+        await call('plugin:opener|open_url', { url });
+        return 'opened';
+    } catch (err) {
+        console.error('Could not open the link in a browser:', err);
+        await navigator.clipboard.writeText(url);
+        return 'copied';
+    }
 }
 
 /** The hosted web build (`vite --mode web`): API mode only, no agent, nothing kept offline. */

@@ -6,11 +6,11 @@ import ReactMarkdown, {
 } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useApp } from '../store/app';
+import { PAGE } from '../lib/links';
 import { openExternal } from '../lib/tauri';
 import CopyButton from './CopyButton';
 
 const plugins = [remarkGfm];
-const PAGE = /^page:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 /** Inline images that need no request; anything else is never fetched. */
 const INLINE_IMAGE = /^data:image\/(png|jpeg|gif|webp);/i;
 

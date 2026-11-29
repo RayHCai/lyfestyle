@@ -94,7 +94,11 @@ Verify UI changes with `typecheck`, `test`, `lint:rust`, `test:rust` and screens
   DeployCard/DeployPrompt, Timeline, ErrorBoundary, Masthead (page title), Markdown (memoised;
   never loads remote images, which render as an `image:` link; inline `data:` raster images are
   allowed; `page:<uuid>` links open the document; other links go through `openExternal`, which
-  opens a tab in a browser and copies the URL in Tauri, never navigating the webview), icons (rail
+  opens a tab in a browser and the default browser in Tauri (`tauri-plugin-opener`'s `open_url`,
+  http/https/mailto only; it copies the URL if that fails), never navigating the webview;
+  `lib/links.ts` `linkTarget` decides where a link leads and drops every other scheme. In the
+  document `Editor` a plain click on a link edits it; Ctrl- or Cmd-click follows it (BlockNote's
+  `links.onClick`): a `page:` link opens in its own tab, anything else through `openExternal`), icons (rail
   and trash only). `src/hooks/`: `useAttempt` (keeps an action's error for the UI),
   `useQuoteSelection`, `useTypeToCompose`.
 - `src/lib/commands.ts` composer slash commands: `/harness`, `/model` and `/effort` are handled in
@@ -158,7 +162,8 @@ Verify UI changes with `typecheck`, `test`, `lint:rust`, `test:rust` and screens
 - `src/lib/preview.ts` screenshot-mode seeding. `src/styles/global.css` all styling and tokens.
 - `src-tauri/src/lib.rs` builder, `notify` (system
   notification through `tauri-plugin-notification`, called from Rust so JS needs no plugin
-  package), the webview zoom (0.8);
+  package), `tauri-plugin-opener` (JS invokes `plugin:opener|open_url` through `call()`, again
+  with no plugin package; `capabilities/default.json` grants `opener:allow-open-url`), the webview zoom (0.8);
   `agent.rs` `agent_send`, `agent_cancel`, `agent_env`; `storage.rs`
   `storage_read/write/delete/list/dir`; `soul.rs` `soul_read/soul_write` for
   `~/.lyfestyle/SOUL.md` (seeded with a starter on first read; the runner reads the same file), which

@@ -15,6 +15,8 @@ import { useAttempt } from '../hooks/useAttempt';
 import { describeError } from '../lib/api';
 import { agoLabel, relativeTime } from '../lib/time';
 import { debounce } from '../lib/util';
+import { linkTarget } from '../lib/links';
+import { openExternal } from '../lib/tauri';
 import { TRASH_DAYS, type TrashedDoc } from '../lib/types';
 import { confirmAction } from '../components/Confirm';
 
@@ -44,6 +46,25 @@ function TrashPane({ doc, onRestore }: { doc: TrashedDoc; onRestore: () => void 
 }
 
 /**
+ * BlockNote opens a link on every click, which would leave no way to put the cursor in one. A
+ * plain click edits; Ctrl- or Cmd-click follows the link: another document in its own tab, or a
+ * web address in a browser tab (the default browser in the desktop app).
+ */
+function followLink(event: MouseEvent): boolean {
+    if (!(event.ctrlKey || event.metaKey) || !(event.target instanceof Element)) return false;
+    const href = event.target.closest('a[href]')?.getAttribute('href');
+    const target = href ? linkTarget(href) : null;
+    if (!target) return true;
+    if ('page' in target) useApp.getState().openDocumentTab(target.page);
+    else
+        void openExternal(target.url).catch((err: unknown) =>
+            console.error('Could not open or copy the link:', err),
+        );
+    return true;
+}
+const editorOptions = { links: { onClick: followLink } };
+
+/**
  * One document. Edits save after a pause; a save that fails keeps the text in the editor and
  * offers a retry, and nothing is marked edited until a save succeeds. A pending save runs early
  * when the store reloads or syncs, and when the editor closes. `touch` drops BlockNote's side
@@ -54,7 +75,7 @@ export function Editor({ id, touch = false }: { id: string; touch?: boolean }) {
     const readDoc = useData((s) => s.readDoc);
     const writeDoc = useData((s) => s.writeDoc);
     const renameDoc = useData((s) => s.renameDoc);
-    const editor = useCreateBlockNote();
+    const editor = useCreateBlockNote(editorOptions);
     const [title, setTitle] = useState(meta?.title ?? '');
     const [loaded, setLoaded] = useState(false);
     const [loadError, setLoadError] = useState<string | null>(null);
@@ -163,7 +184,14 @@ export function Editor({ id, touch = false }: { id: string; touch?: boolean }) {
                     </button>
                 </div>
             )}
-            <div className="doc-body">
+            <div
+                className="doc-body"
+                // The webview must never navigate, whatever BlockNote does with the click.
+                onClickCapture={(e) => {
+                    if (e.target instanceof Element && e.target.closest('a[href]'))
+                        e.preventDefault();
+                }}
+            >
                 <BlockNoteView
                     // BlockNote's types are not written for exactOptionalPropertyTypes: its default
                     // schema fails its own generic constraint there, so widen to the constraint.
