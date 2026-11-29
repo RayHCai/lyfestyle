@@ -163,7 +163,8 @@ Verify UI changes with `typecheck`, `test`, `lint:rust`, `test:rust` and screens
 - `src-tauri/src/lib.rs` builder, `notify` (system
   notification through `tauri-plugin-notification`, called from Rust so JS needs no plugin
   package), `tauri-plugin-opener` (JS invokes `plugin:opener|open_url` through `call()`, again
-  with no plugin package; `capabilities/default.json` grants `opener:allow-open-url`), the webview zoom (0.8);
+  with no plugin package; `capabilities/default.json` grants `opener:allow-open-url` plus
+  `opener:allow-default-urls`, its URL scope: without the scope every URL is refused), the webview zoom (0.8);
   `agent.rs` `agent_send`, `agent_cancel`, `agent_env`; `storage.rs`
   `storage_read/write/delete/list/dir`; `soul.rs` `soul_read/soul_write` for
   `~/.lyfestyle/SOUL.md` (seeded with a starter on first read; the runner reads the same file), which
