@@ -6,7 +6,9 @@ import { describeError } from './lib/api';
 import { pollNotifications } from './lib/notifications';
 import { startRunner } from './lib/runner';
 import { getApi } from './store/backend';
-import { isWeb } from './lib/tauri';
+import { isTauri, isWeb } from './lib/tauri';
+import { confirmAction } from './lib/confirm';
+import { flushEdits, hasPendingSaves } from './store/docs';
 import Titlebar from './components/Titlebar';
 import Sidebar from './components/Sidebar';
 import Tabs from './components/Tabs';
@@ -86,6 +88,42 @@ export default function App() {
         return startRunner(client);
         // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new API URL means a new client to claim from
     }, [ready, mode, apiUrl]);
+
+    // Leaving with a document edit not yet saved locally, or not yet pushed to the API, asks first.
+    useEffect(() => {
+        const unsaved = () => hasPendingSaves() || useData.getState().unsynced > 0;
+        const onUnload = (e: BeforeUnloadEvent) => {
+            if (!unsaved()) return;
+            flushEdits();
+            e.preventDefault();
+        };
+        window.addEventListener('beforeunload', onUnload);
+        let stop: (() => void) | undefined;
+        let alive = true;
+        if (isTauri) {
+            void (async () => {
+                const { getCurrentWindow } = await import('@tauri-apps/api/window');
+                const w = getCurrentWindow();
+                const un = await w.onCloseRequested(async (e) => {
+                    if (!unsaved()) return;
+                    e.preventDefault();
+                    flushEdits();
+                    const ok = await confirmAction(
+                        'Some document changes are not saved yet. Close anyway?',
+                        'Close',
+                    );
+                    if (ok) await w.destroy();
+                });
+                if (alive) stop = un;
+                else un();
+            })();
+        }
+        return () => {
+            alive = false;
+            window.removeEventListener('beforeunload', onUnload);
+            stop?.();
+        };
+    }, []);
 
     useEffect(() => {
         const mq = window.matchMedia(COMPACT);

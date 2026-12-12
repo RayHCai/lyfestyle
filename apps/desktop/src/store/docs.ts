@@ -46,6 +46,9 @@ export function trackPendingSave(flush: () => void): () => void {
     };
 }
 
+/** True while an editor save is still in its debounce, so the change is not on disk yet. */
+export const hasPendingSaves = (): boolean => pendingSaves.size > 0;
+
 /** Saves what the editor holds before a reload or sync reads the documents, so typing that races
  *  an agent edit ends as a conflicted copy instead of overwriting the agent's text afterwards. */
 export function flushEdits(): void {
