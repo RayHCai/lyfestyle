@@ -19,6 +19,8 @@ export function titleFrom(text: string, max = 56): string {
 export interface Debounced<A extends unknown[]> {
     (...args: A): void;
     flush(): void;
+    /** True while a call is held back, waiting to run. */
+    pending(): boolean;
 }
 
 export function debounce<A extends unknown[]>(fn: (...args: A) => void, ms: number): Debounced<A> {
@@ -36,6 +38,6 @@ export function debounce<A extends unknown[]>(fn: (...args: A) => void, ms: numb
             clearTimeout(t);
             t = setTimeout(flush, ms);
         },
-        { flush },
+        { flush, pending: () => held !== null },
     );
 }

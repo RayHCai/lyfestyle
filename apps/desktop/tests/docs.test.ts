@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useData } from '../src/store/data';
 import type { DocMeta } from '../src/lib/types';
+import { flushEdits, hasPendingSaves, trackPendingSave } from '../src/store/docs';
+import { debounce } from '../src/lib/util';
 
 // Local mode outside Tauri: storage falls back to localStorage, and a Map stands in for the disk.
 const disk = new Map<string, string>();
@@ -90,5 +92,20 @@ describe('local documents', () => {
         );
         await useData.getState().reloadFiles();
         expect(useData.getState().docRevisions[a.id]).toBe(1);
+    });
+});
+
+describe('unsaved edits', () => {
+    it('counts an open editor as unsaved only while an edit waits out its debounce', () => {
+        const writes: string[] = [];
+        const save = debounce((md: string) => void writes.push(md), 600);
+        const untrack = trackPendingSave(save);
+        expect(hasPendingSaves()).toBe(false);
+        save('typed');
+        expect(hasPendingSaves()).toBe(true);
+        flushEdits();
+        expect(writes).toEqual(['typed']);
+        expect(hasPendingSaves()).toBe(false);
+        untrack();
     });
 });

@@ -124,7 +124,7 @@ export function Editor({ id, touch = false }: { id: string; touch?: boolean }) {
     const save = useMemo(() => debounce(() => void saveBody(), 600), [saveBody]);
     const rename = useMemo(() => debounce((t: string) => void saveTitle(t), 400), [saveTitle]);
     useEffect(() => {
-        const untrack = [trackPendingSave(save.flush), trackPendingSave(rename.flush)];
+        const untrack = [trackPendingSave(save), trackPendingSave(rename)];
         return () => {
             for (const u of untrack) u();
             // Closing the editor (another document, another tab) saves what was typed.

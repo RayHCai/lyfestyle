@@ -35,24 +35,31 @@ interface DocBackend {
     reload(): Promise<void>;
 }
 
-/** Editor saves still waiting out their debounce. */
-const pendingSaves = new Set<() => void>();
+/** An open editor's debounced save: holding a call only while an edit is waiting to be written. */
+interface PendingSave {
+    flush(): void;
+    pending(): boolean;
+}
 
-/** Registers an editor's pending save so `flushEdits` can run it early. Returns the unregister. */
-export function trackPendingSave(flush: () => void): () => void {
-    pendingSaves.add(flush);
+/** The debounced saves of every open editor. */
+const pendingSaves = new Set<PendingSave>();
+
+/** Registers an editor's debounced save so `flushEdits` can run it early. Returns the unregister. */
+export function trackPendingSave(save: PendingSave): () => void {
+    pendingSaves.add(save);
     return () => {
-        pendingSaves.delete(flush);
+        pendingSaves.delete(save);
     };
 }
 
-/** True while an editor save is still in its debounce, so the change is not on disk yet. */
-export const hasPendingSaves = (): boolean => pendingSaves.size > 0;
+/** True while an editor save is still in its debounce, so the change is not on disk yet. An open
+ *  editor with nothing typed since its last save does not count. */
+export const hasPendingSaves = (): boolean => [...pendingSaves].some((s) => s.pending());
 
 /** Saves what the editor holds before a reload or sync reads the documents, so typing that races
  *  an agent edit ends as a conflicted copy instead of overwriting the agent's text afterwards. */
 export function flushEdits(): void {
-    for (const flush of pendingSaves) flush();
+    for (const save of pendingSaves) save.flush();
 }
 
 /** Index reads and writes, one at a time, so this app's own changes cannot interleave. */
